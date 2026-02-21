@@ -30,5 +30,5 @@ coverage/
 .DS_Store
 Thumbs.db
 
-# Prisma
-prisma/migrations/
+# Prisma (keep migrations/ tracked — needed for deployment)
+prisma/*.db
