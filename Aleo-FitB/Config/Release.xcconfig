@@ -1,0 +1,2 @@
+// Release configuration — update with your deployed backend URL
+BOT_API_BASE_URL = https:/$()/api.aleo.health

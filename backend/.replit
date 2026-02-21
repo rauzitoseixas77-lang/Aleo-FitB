@@ -1,0 +1,12 @@
+run = "npm run start"
+entrypoint = "src/server.ts"
+
+[nix]
+channel = "stable-24_05"
+
+[env]
+PATH = "/home/runner/$REPL_SLUG/node_modules/.bin:$PATH"
+
+[deployment]
+run = ["sh", "-c", "npm run build && npm run start"]
+build = ["sh", "-c", "npm install && npx prisma generate && npm run build"]

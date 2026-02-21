@@ -1,0 +1,1063 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Aleo Health Coach — Admin</title>
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      --bg: #0A0A0F;
+      --card: #1A1A2E;
+      --card-border: #2A2A3E;
+      --accent: #FF6B35;
+      --accent-hover: #FF8555;
+      --accent-dim: rgba(255, 107, 53, 0.15);
+      --text: #E8E8F0;
+      --text-secondary: #9090A8;
+      --text-muted: #606078;
+      --input-bg: #12121E;
+      --input-border: #2A2A3E;
+      --input-focus: #FF6B35;
+      --success: #34C759;
+      --error: #FF3B30;
+      --radius: 10px;
+      --radius-sm: 6px;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text",
+        "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+
+    /* ── Toast ─────────────────────────────────────────────── */
+    #toast-container {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .toast {
+      padding: 12px 20px;
+      border-radius: var(--radius-sm);
+      font-size: 14px;
+      font-weight: 500;
+      color: #fff;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+      opacity: 0;
+      transform: translateX(40px);
+      transition: opacity 0.3s ease, transform 0.3s ease;
+      max-width: 380px;
+    }
+
+    .toast.visible {
+      opacity: 1;
+      transform: translateX(0);
+    }
+
+    .toast.success {
+      background: var(--success);
+    }
+
+    .toast.error {
+      background: var(--error);
+    }
+
+    /* ── Login Screen ──────────────────────────────────────── */
+    #login-screen {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .login-card {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      padding: 48px 40px;
+      width: 100%;
+      max-width: 400px;
+      text-align: center;
+    }
+
+    .login-logo {
+      width: 64px;
+      height: 64px;
+      background: var(--accent-dim);
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 24px;
+      font-size: 28px;
+    }
+
+    .login-card h1 {
+      font-size: 22px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .login-card p {
+      color: var(--text-secondary);
+      font-size: 14px;
+      margin-bottom: 32px;
+    }
+
+    .login-card .field {
+      margin-bottom: 20px;
+    }
+
+    .login-card input {
+      width: 100%;
+      padding: 12px 16px;
+      background: var(--input-bg);
+      border: 1px solid var(--input-border);
+      border-radius: var(--radius-sm);
+      color: var(--text);
+      font-size: 15px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .login-card input:focus {
+      border-color: var(--input-focus);
+    }
+
+    .login-card input::placeholder {
+      color: var(--text-muted);
+    }
+
+    .login-error {
+      color: var(--error);
+      font-size: 13px;
+      margin-bottom: 12px;
+      min-height: 20px;
+    }
+
+    /* ── Admin Panel ───────────────────────────────────────── */
+    #admin-panel {
+      display: none;
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 32px 20px 80px;
+    }
+
+    .admin-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 32px;
+    }
+
+    .admin-header-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .admin-header-logo {
+      width: 40px;
+      height: 40px;
+      background: var(--accent-dim);
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+    }
+
+    .admin-header h1 {
+      font-size: 20px;
+      font-weight: 700;
+    }
+
+    .admin-header h1 span {
+      color: var(--text-secondary);
+      font-weight: 400;
+    }
+
+    .btn-logout {
+      background: none;
+      border: 1px solid var(--card-border);
+      color: var(--text-secondary);
+      font-size: 13px;
+      padding: 6px 14px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: color 0.2s, border-color 0.2s;
+    }
+
+    .btn-logout:hover {
+      color: var(--text);
+      border-color: var(--text-muted);
+    }
+
+    /* ── Status Bar ────────────────────────────────────────── */
+    .status-bar {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius);
+      padding: 16px 20px;
+      margin-bottom: 24px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+
+    .status-item {
+      text-align: center;
+    }
+
+    .status-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .status-value {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .status-value.accent {
+      color: var(--accent);
+    }
+
+    /* ── Cards / Sections ──────────────────────────────────── */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius);
+      padding: 24px;
+      margin-bottom: 20px;
+    }
+
+    .card-title {
+      font-size: 16px;
+      font-weight: 700;
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .card-title .icon {
+      font-size: 18px;
+    }
+
+    /* ── Form Elements ─────────────────────────────────────── */
+    .field {
+      margin-bottom: 20px;
+    }
+
+    .field:last-child {
+      margin-bottom: 0;
+    }
+
+    .field-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+    }
+
+    select,
+    input[type="text"],
+    input[type="password"],
+    input[type="number"] {
+      width: 100%;
+      padding: 10px 14px;
+      background: var(--input-bg);
+      border: 1px solid var(--input-border);
+      border-radius: var(--radius-sm);
+      color: var(--text);
+      font-size: 14px;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.2s;
+      -webkit-appearance: none;
+      appearance: none;
+    }
+
+    select {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='%239090A8'%3E%3Cpath d='M1 1l5 5 5-5'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 14px center;
+      padding-right: 36px;
+      cursor: pointer;
+    }
+
+    select:focus,
+    input[type="text"]:focus,
+    input[type="password"]:focus,
+    input[type="number"]:focus {
+      border-color: var(--input-focus);
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 180px;
+      padding: 12px 14px;
+      background: var(--input-bg);
+      border: 1px solid var(--input-border);
+      border-radius: var(--radius-sm);
+      color: var(--text);
+      font-size: 14px;
+      font-family: inherit;
+      line-height: 1.6;
+      outline: none;
+      resize: vertical;
+      transition: border-color 0.2s;
+    }
+
+    textarea:focus {
+      border-color: var(--input-focus);
+    }
+
+    /* ── Sliders ───────────────────────────────────────────── */
+    .slider-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .slider-group input[type="range"] {
+      flex: 1;
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      background: var(--input-bg);
+      border: 1px solid var(--input-border);
+      border-radius: 3px;
+      outline: none;
+    }
+
+    .slider-group input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--accent);
+      cursor: pointer;
+      border: 2px solid var(--bg);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+    }
+
+    .slider-group input[type="range"]::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--accent);
+      cursor: pointer;
+      border: 2px solid var(--bg);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+    }
+
+    .slider-value {
+      min-width: 42px;
+      text-align: right;
+      font-size: 14px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+    }
+
+    /* ── Buttons ───────────────────────────────────────────── */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 20px;
+      border: none;
+      border-radius: var(--radius-sm);
+      font-size: 14px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      transition: background 0.2s, opacity 0.2s;
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+    }
+
+    .btn-secondary {
+      background: var(--input-bg);
+      color: var(--text-secondary);
+      border: 1px solid var(--input-border);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      color: var(--text);
+      border-color: var(--text-muted);
+    }
+
+    .btn-full {
+      width: 100%;
+      padding: 12px 20px;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    /* ── Textarea Footer ───────────────────────────────────── */
+    .textarea-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 8px;
+    }
+
+    .char-count {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* ── API Key Row ───────────────────────────────────────── */
+    .api-key-row {
+      display: flex;
+      gap: 10px;
+    }
+
+    .api-key-row input {
+      flex: 1;
+    }
+
+    .api-key-row .btn {
+      flex-shrink: 0;
+    }
+
+    /* ── Save Footer ───────────────────────────────────────── */
+    .save-footer {
+      margin-top: 8px;
+    }
+
+    /* ── Spinner ───────────────────────────────────────────── */
+    .spinner {
+      width: 16px;
+      height: 16px;
+      border: 2px solid rgba(255, 255, 255, 0.3);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.6s linear infinite;
+      display: inline-block;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* ── Responsive ────────────────────────────────────────── */
+    @media (max-width: 600px) {
+      .status-bar {
+        grid-template-columns: 1fr;
+        gap: 12px;
+      }
+
+      .field-row {
+        grid-template-columns: 1fr;
+      }
+
+      .login-card {
+        padding: 36px 24px;
+      }
+
+      #admin-panel {
+        padding: 20px 16px 80px;
+      }
+
+      .admin-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 12px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Toast Container -->
+  <div id="toast-container"></div>
+
+  <!-- Login Screen -->
+  <div id="login-screen">
+    <div class="login-card">
+      <div class="login-logo">A</div>
+      <h1>Aleo Health Coach</h1>
+      <p>Admin Configuration</p>
+      <form id="login-form">
+        <div class="field">
+          <input type="password" id="login-password" placeholder="Enter admin password" autocomplete="current-password" required>
+        </div>
+        <div class="login-error" id="login-error"></div>
+        <button type="submit" class="btn btn-primary btn-full" id="login-btn">Sign In</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Admin Panel -->
+  <div id="admin-panel">
+
+    <!-- Header -->
+    <div class="admin-header">
+      <div class="admin-header-left">
+        <div class="admin-header-logo">A</div>
+        <h1>Aleo <span>Admin</span></h1>
+      </div>
+      <button class="btn-logout" id="logout-btn">Log Out</button>
+    </div>
+
+    <!-- Status Bar -->
+    <div class="status-bar">
+      <div class="status-item">
+        <div class="status-label">Active Model</div>
+        <div class="status-value accent" id="stat-model">--</div>
+      </div>
+      <div class="status-item">
+        <div class="status-label">Last Updated</div>
+        <div class="status-value" id="stat-updated">--</div>
+      </div>
+      <div class="status-item">
+        <div class="status-label">Total Messages</div>
+        <div class="status-value" id="stat-messages">--</div>
+      </div>
+    </div>
+
+    <!-- Model Configuration -->
+    <div class="card">
+      <div class="card-title"><span class="icon">&#9881;</span> Model Configuration</div>
+
+      <div class="field-row field">
+        <div>
+          <label for="provider">Provider</label>
+          <select id="provider">
+            <option value="anthropic">Anthropic</option>
+            <option value="openai">OpenAI</option>
+            <option value="openrouter">OpenRouter</option>
+          </select>
+        </div>
+        <div>
+          <label for="model">Model</label>
+          <select id="model-select">
+            <option value="">Select a model</option>
+          </select>
+          <input type="text" id="model-text" placeholder="e.g. anthropic/claude-sonnet-4-20250514" style="display:none;">
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="api-key">API Key</label>
+        <div class="api-key-row">
+          <input type="password" id="api-key" placeholder="Enter API key" autocomplete="off">
+          <button type="button" class="btn btn-secondary" id="test-btn">Test Connection</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Model Parameters -->
+    <div class="card">
+      <div class="card-title"><span class="icon">&#9878;</span> Model Parameters</div>
+
+      <div class="field">
+        <label for="temperature">Temperature</label>
+        <div class="slider-group">
+          <input type="range" id="temperature" min="0" max="2" step="0.1" value="0.7">
+          <span class="slider-value" id="temperature-val">0.7</span>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="max-tokens">Max Tokens</label>
+        <input type="number" id="max-tokens" min="256" max="8192" step="1" value="1024">
+      </div>
+
+      <div class="field">
+        <label for="top-p">Top P</label>
+        <div class="slider-group">
+          <input type="range" id="top-p" min="0" max="1" step="0.05" value="1">
+          <span class="slider-value" id="top-p-val">1.00</span>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="frequency-penalty">Frequency Penalty</label>
+        <div class="slider-group">
+          <input type="range" id="frequency-penalty" min="0" max="2" step="0.1" value="0">
+          <span class="slider-value" id="frequency-penalty-val">0.0</span>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="presence-penalty">Presence Penalty</label>
+        <div class="slider-group">
+          <input type="range" id="presence-penalty" min="0" max="2" step="0.1" value="0">
+          <span class="slider-value" id="presence-penalty-val">0.0</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- System Instructions -->
+    <div class="card">
+      <div class="card-title"><span class="icon">&#9997;</span> System Instructions</div>
+
+      <div class="field">
+        <label for="system-prompt">System Prompt</label>
+        <textarea id="system-prompt" placeholder="Enter system instructions for the health coach..."></textarea>
+        <div class="textarea-footer">
+          <span class="char-count" id="char-count">0 characters</span>
+          <button type="button" class="btn btn-secondary" id="reset-prompt-btn" style="padding:6px 14px;font-size:13px;">Reset to Default</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Save -->
+    <div class="save-footer">
+      <button type="button" class="btn btn-primary btn-full" id="save-btn">Save Configuration</button>
+    </div>
+
+  </div>
+
+  <script>
+    /* ================================================================
+       Aleo Health Coach — Admin Panel
+       Pure JS, no dependencies.
+       ================================================================ */
+
+    // ── Constants ──────────────────────────────────────────────────
+    var DEFAULT_SYSTEM_PROMPT =
+      'You are Aleo, a knowledgeable and supportive health coach. You help users understand their health data including lab results, biometrics, medications, workouts, and genetic information. Be conversational, empathetic, and evidence-based. When discussing lab results, explain what values mean in plain language. Never diagnose conditions \u2014 instead suggest discussing concerning findings with a healthcare provider. Keep responses concise but thorough.';
+
+    var MODEL_OPTIONS = {
+      anthropic: [
+        { value: 'claude-sonnet-4-20250514', label: 'Claude Sonnet 4' },
+        { value: 'claude-haiku-35-20241022', label: 'Claude 3.5 Haiku' },
+        { value: 'claude-opus-4-20250514', label: 'Claude Opus 4' }
+      ],
+      openai: [
+        { value: 'gpt-4o', label: 'GPT-4o' },
+        { value: 'gpt-4o-mini', label: 'GPT-4o Mini' },
+        { value: 'gpt-4-turbo', label: 'GPT-4 Turbo' },
+        { value: 'o1', label: 'o1' },
+        { value: 'o3-mini', label: 'o3-mini' }
+      ]
+    };
+
+    // ── DOM References ────────────────────────────────────────────
+    var $loginScreen   = document.getElementById('login-screen');
+    var $adminPanel    = document.getElementById('admin-panel');
+    var $loginForm     = document.getElementById('login-form');
+    var $loginPassword = document.getElementById('login-password');
+    var $loginError    = document.getElementById('login-error');
+    var $loginBtn      = document.getElementById('login-btn');
+    var $logoutBtn     = document.getElementById('logout-btn');
+
+    var $provider      = document.getElementById('provider');
+    var $modelSelect   = document.getElementById('model-select');
+    var $modelText     = document.getElementById('model-text');
+    var $apiKey        = document.getElementById('api-key');
+    var $testBtn       = document.getElementById('test-btn');
+
+    var $temperature   = document.getElementById('temperature');
+    var $temperatureV  = document.getElementById('temperature-val');
+    var $maxTokens     = document.getElementById('max-tokens');
+    var $topP          = document.getElementById('top-p');
+    var $topPV         = document.getElementById('top-p-val');
+    var $freqPenalty   = document.getElementById('frequency-penalty');
+    var $freqPenaltyV  = document.getElementById('frequency-penalty-val');
+    var $presPenalty   = document.getElementById('presence-penalty');
+    var $presPenaltyV  = document.getElementById('presence-penalty-val');
+
+    var $systemPrompt  = document.getElementById('system-prompt');
+    var $charCount     = document.getElementById('char-count');
+    var $resetPrompt   = document.getElementById('reset-prompt-btn');
+
+    var $saveBtn       = document.getElementById('save-btn');
+
+    var $statModel     = document.getElementById('stat-model');
+    var $statUpdated   = document.getElementById('stat-updated');
+    var $statMessages  = document.getElementById('stat-messages');
+
+    // ── Toast Notifications ──────────────────────────────────────
+    function showToast(message, type) {
+      var container = document.getElementById('toast-container');
+      var toast = document.createElement('div');
+      toast.className = 'toast ' + (type || 'success');
+      toast.textContent = message;
+      container.appendChild(toast);
+
+      // Trigger reflow for transition
+      toast.offsetHeight;
+      toast.classList.add('visible');
+
+      setTimeout(function () {
+        toast.classList.remove('visible');
+        setTimeout(function () {
+          if (toast.parentNode) toast.parentNode.removeChild(toast);
+        }, 300);
+      }, 3000);
+    }
+
+    // ── API Helper ───────────────────────────────────────────────
+    function api(method, url, body) {
+      var opts = {
+        method: method,
+        credentials: 'same-origin',
+        headers: {}
+      };
+      if (body !== undefined) {
+        opts.headers['Content-Type'] = 'application/json';
+        opts.body = JSON.stringify(body);
+      }
+      return fetch(url, opts).then(function (res) {
+        if (res.status === 401) {
+          // Session expired — show login again
+          showLogin();
+          throw new Error('Session expired');
+        }
+        return res.json().then(function (data) {
+          if (!res.ok) throw new Error(data.error || 'Request failed');
+          return data;
+        });
+      });
+    }
+
+    // ── View Switching ───────────────────────────────────────────
+    function showLogin() {
+      $loginScreen.style.display = 'flex';
+      $adminPanel.style.display = 'none';
+      $loginPassword.value = '';
+      $loginError.textContent = '';
+      $loginPassword.focus();
+    }
+
+    function showAdmin() {
+      $loginScreen.style.display = 'none';
+      $adminPanel.style.display = 'block';
+      loadConfig();
+      loadStats();
+    }
+
+    // ── Login ────────────────────────────────────────────────────
+    $loginForm.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var pw = $loginPassword.value.trim();
+      if (!pw) return;
+
+      $loginBtn.disabled = true;
+      $loginBtn.innerHTML = '<span class="spinner"></span>';
+      $loginError.textContent = '';
+
+      api('POST', '/admin/login', { password: pw })
+        .then(function () {
+          showAdmin();
+        })
+        .catch(function (err) {
+          $loginError.textContent = err.message === 'Session expired'
+            ? 'Session expired. Please log in again.'
+            : 'Invalid password';
+        })
+        .finally(function () {
+          $loginBtn.disabled = false;
+          $loginBtn.textContent = 'Sign In';
+        });
+    });
+
+    $logoutBtn.addEventListener('click', function () {
+      // Clear session cookie by requesting logout (or just show login)
+      document.cookie = 'session=; Max-Age=0; path=/';
+      showLogin();
+    });
+
+    // ── Provider / Model Switching ───────────────────────────────
+    function populateModels(provider, selectedModel) {
+      if (provider === 'openrouter') {
+        $modelSelect.style.display = 'none';
+        $modelText.style.display = '';
+        if (selectedModel) $modelText.value = selectedModel;
+      } else {
+        $modelSelect.style.display = '';
+        $modelText.style.display = 'none';
+
+        var options = MODEL_OPTIONS[provider] || [];
+        $modelSelect.innerHTML = '';
+        for (var i = 0; i < options.length; i++) {
+          var opt = document.createElement('option');
+          opt.value = options[i].value;
+          opt.textContent = options[i].label;
+          if (options[i].value === selectedModel) opt.selected = true;
+          $modelSelect.appendChild(opt);
+        }
+      }
+    }
+
+    $provider.addEventListener('change', function () {
+      populateModels($provider.value, null);
+    });
+
+    // Initialize with default provider
+    populateModels('anthropic', null);
+
+    // ── Slider Bindings ──────────────────────────────────────────
+    function bindSlider(slider, display, decimals) {
+      function update() {
+        display.textContent = parseFloat(slider.value).toFixed(decimals);
+      }
+      slider.addEventListener('input', update);
+      update();
+    }
+
+    bindSlider($temperature, $temperatureV, 1);
+    bindSlider($topP, $topPV, 2);
+    bindSlider($freqPenalty, $freqPenaltyV, 1);
+    bindSlider($presPenalty, $presPenaltyV, 1);
+
+    // ── Character Count ──────────────────────────────────────────
+    function updateCharCount() {
+      var len = $systemPrompt.value.length;
+      $charCount.textContent = len.toLocaleString() + ' character' + (len !== 1 ? 's' : '');
+    }
+    $systemPrompt.addEventListener('input', updateCharCount);
+
+    // ── Reset to Default Prompt ──────────────────────────────────
+    $resetPrompt.addEventListener('click', function () {
+      $systemPrompt.value = DEFAULT_SYSTEM_PROMPT;
+      updateCharCount();
+      showToast('System prompt reset to default', 'success');
+    });
+
+    // ── Load Config ──────────────────────────────────────────────
+    function loadConfig() {
+      api('GET', '/admin/api/config')
+        .then(function (cfg) {
+          // Provider
+          if (cfg.provider) $provider.value = cfg.provider;
+
+          // Model
+          populateModels($provider.value, cfg.model || null);
+          if ($provider.value === 'openrouter' && cfg.model) {
+            $modelText.value = cfg.model;
+          }
+
+          // API Key (show masked placeholder if key exists on server)
+          if (cfg.apiKeySet) {
+            $apiKey.value = '';
+            $apiKey.placeholder = '\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022 (key is set)';
+          } else {
+            $apiKey.placeholder = 'Enter API key';
+          }
+
+          // Parameters
+          if (cfg.temperature !== undefined) {
+            $temperature.value = cfg.temperature;
+            $temperatureV.textContent = parseFloat(cfg.temperature).toFixed(1);
+          }
+          if (cfg.maxTokens !== undefined) {
+            $maxTokens.value = cfg.maxTokens;
+          }
+          if (cfg.topP !== undefined) {
+            $topP.value = cfg.topP;
+            $topPV.textContent = parseFloat(cfg.topP).toFixed(2);
+          }
+          if (cfg.frequencyPenalty !== undefined) {
+            $freqPenalty.value = cfg.frequencyPenalty;
+            $freqPenaltyV.textContent = parseFloat(cfg.frequencyPenalty).toFixed(1);
+          }
+          if (cfg.presencePenalty !== undefined) {
+            $presPenalty.value = cfg.presencePenalty;
+            $presPenaltyV.textContent = parseFloat(cfg.presencePenalty).toFixed(1);
+          }
+
+          // System prompt
+          if (cfg.systemPrompt !== undefined) {
+            $systemPrompt.value = cfg.systemPrompt;
+          }
+          updateCharCount();
+
+          // Update status bar model display
+          if (cfg.model) {
+            $statModel.textContent = cfg.model;
+          }
+        })
+        .catch(function (err) {
+          if (err.message !== 'Session expired') {
+            showToast('Failed to load configuration', 'error');
+          }
+        });
+    }
+
+    // ── Load Stats ───────────────────────────────────────────────
+    function loadStats() {
+      api('GET', '/admin/api/stats')
+        .then(function (stats) {
+          $statMessages.textContent = (stats.totalMessages || 0).toLocaleString();
+          if (stats.lastActivity) {
+            var d = new Date(stats.lastActivity);
+            $statUpdated.textContent = formatRelativeTime(d);
+            $statUpdated.title = d.toLocaleString();
+          } else {
+            $statUpdated.textContent = 'Never';
+          }
+        })
+        .catch(function (err) {
+          if (err.message !== 'Session expired') {
+            // Silently fail stats — non-critical
+          }
+        });
+    }
+
+    function formatRelativeTime(date) {
+      var now = new Date();
+      var diffMs = now - date;
+      var diffSec = Math.floor(diffMs / 1000);
+      var diffMin = Math.floor(diffSec / 60);
+      var diffHr = Math.floor(diffMin / 60);
+      var diffDay = Math.floor(diffHr / 24);
+
+      if (diffSec < 60) return 'Just now';
+      if (diffMin < 60) return diffMin + 'm ago';
+      if (diffHr < 24) return diffHr + 'h ago';
+      if (diffDay < 7) return diffDay + 'd ago';
+      return date.toLocaleDateString();
+    }
+
+    // ── Test Connection ──────────────────────────────────────────
+    $testBtn.addEventListener('click', function () {
+      $testBtn.disabled = true;
+      var originalText = $testBtn.textContent;
+      $testBtn.innerHTML = '<span class="spinner"></span>';
+
+      api('POST', '/admin/api/test')
+        .then(function (res) {
+          showToast('Connection successful: ' + (res.response || 'OK'), 'success');
+        })
+        .catch(function (err) {
+          showToast('Connection failed: ' + err.message, 'error');
+        })
+        .finally(function () {
+          $testBtn.disabled = false;
+          $testBtn.textContent = originalText;
+        });
+    });
+
+    // ── Save Config ──────────────────────────────────────────────
+    $saveBtn.addEventListener('click', function () {
+      // Validate max tokens
+      var maxTokens = parseInt($maxTokens.value, 10);
+      if (isNaN(maxTokens) || maxTokens < 256 || maxTokens > 8192) {
+        showToast('Max Tokens must be between 256 and 8192', 'error');
+        $maxTokens.focus();
+        return;
+      }
+
+      var model = $provider.value === 'openrouter'
+        ? $modelText.value.trim()
+        : $modelSelect.value;
+
+      if (!model) {
+        showToast('Please select or enter a model', 'error');
+        return;
+      }
+
+      var payload = {
+        provider: $provider.value,
+        model: model,
+        temperature: parseFloat($temperature.value),
+        maxTokens: maxTokens,
+        topP: parseFloat($topP.value),
+        frequencyPenalty: parseFloat($freqPenalty.value),
+        presencePenalty: parseFloat($presPenalty.value),
+        systemPrompt: $systemPrompt.value
+      };
+
+      // Only include apiKey if the user typed a new one
+      var keyVal = $apiKey.value.trim();
+      if (keyVal) {
+        payload.apiKey = keyVal;
+      }
+
+      $saveBtn.disabled = true;
+      var originalText = $saveBtn.textContent;
+      $saveBtn.innerHTML = '<span class="spinner"></span> Saving\u2026';
+
+      api('PUT', '/admin/api/config', payload)
+        .then(function () {
+          showToast('Configuration saved', 'success');
+          // Refresh status bar
+          $statModel.textContent = model;
+          // Clear API key field after successful save so masked placeholder shows
+          if (keyVal) {
+            $apiKey.value = '';
+            $apiKey.placeholder = '\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022 (key is set)';
+          }
+          loadStats();
+        })
+        .catch(function (err) {
+          showToast('Save failed: ' + err.message, 'error');
+        })
+        .finally(function () {
+          $saveBtn.disabled = false;
+          $saveBtn.textContent = originalText;
+        });
+    });
+
+    // ── Init ─────────────────────────────────────────────────────
+    // Try loading config to see if we already have a valid session.
+    // If we get 401, stay on login. Otherwise, show admin.
+    (function init() {
+      fetch('/admin/api/config', { credentials: 'same-origin' })
+        .then(function (res) {
+          if (res.ok) {
+            showAdmin();
+          } else {
+            showLogin();
+          }
+        })
+        .catch(function () {
+          showLogin();
+        });
+    })();
+  </script>
+</body>
+</html>
