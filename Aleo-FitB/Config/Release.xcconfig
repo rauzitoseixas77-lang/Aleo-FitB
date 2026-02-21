@@ -1,2 +1,2 @@
-// Release configuration — update with your deployed backend URL
-BOT_API_BASE_URL = https:/$()/api.aleo.health
+// Release configuration — Railway production backend
+BOT_API_BASE_URL = https:/$()/aleo-fitb-production.up.railway.app
