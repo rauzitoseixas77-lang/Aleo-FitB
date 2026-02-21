@@ -40,7 +40,7 @@ if (process.env.NODE_ENV === 'production' && allowedOrigins.length === 0) {
 await fastify.register(cors, {
   origin: process.env.NODE_ENV === 'production'
     ? (origin, cb) => {
-        if (!origin || allowedOrigins.includes(origin)) {
+        if (!origin || allowedOrigins.includes('*') || allowedOrigins.includes(origin)) {
           cb(null, true);
           return;
         }
