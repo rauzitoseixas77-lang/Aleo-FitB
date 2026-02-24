@@ -69,3 +69,8 @@ cd backend && npm run perf:baseline
 
 - Backend deployment guide: `docs/REPLIT_DEPLOY.md`
 - CI release gates workflow: `.github/workflows/release-gates.yml`
+
+## Orchestrated Update
+
+This README update was created via the local OpenClaw orchestrator workflow.
+
